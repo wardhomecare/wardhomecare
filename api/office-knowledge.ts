@@ -35,7 +35,7 @@ Email published on the site: info@wardhomecare.org.
 Cell phone: 669-204-4551 and 971-283-4859.
 Home phone: 503-584-1259.
 Home fax: 503-584-1315.
-The contact form and the Careers application email the office and send a copy to the person who wrote. The website does not store those submissions.
+The contact form and the Careers application email the office and send a copy to the person who wrote. An employment application also includes a PDF of the form. Questions typed into Ask the office are sent to Google Gemini so an answer can be drafted from the information published on this site. The website itself does not store the forms or those questions. Information sent by email or phone is used only to respond to the inquiry or employment interest and is never sold. This public website is not directed at children under 13.
 
 Careers: hiring Direct Support Professionals to help empower independence for adults with services authorized through Oregon DHS.
 Perks: 401K retirement and savings, paid time off and sick pay, medical, dental, and vision insurance.
@@ -50,5 +50,9 @@ Abuse: staff are mandatory reporters of suspected abuse, neglect, wrongful restr
 
 Crisis: Ward Home Care is not a crisis center. National Suicide & Crisis Lifeline: 988. Emergency services: 911. Crisis Text Line: text HOME to 741741.
 
-Pages: Home /, About /about, What We Do /services, Admissions /admissions, Careers /careers, Contact us /connect, Resources /resources, FAQ /faq.
+Admissions steps published on the site: consider each person’s support needs, goals, and circumstances; honor the individual’s preferences wherever possible; confirm the home can provide appropriate services and supervision; follow applicable Oregon requirements and licensing standards.
+
+Accessibility: the public website is intended to be usable by as many people as possible. The aim is WCAG 2.2 Level AA. Measures include semantic landmarks and skip-to-content, keyboard access, visible focus styles, respect for reduced-motion preferences, and text alternatives on content images. Some photography may still lack complete alternative text. Feedback about a barrier can go to info@wardhomecare.org or 503-584-1259.
+
+Pages: Home /, About /about, What We Do /services, Admissions /admissions, Careers /careers, Contact us /connect, Resources /resources, FAQ /faq, Privacy /privacy, Accessibility /accessibility.
 `.trim();
