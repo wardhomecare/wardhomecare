@@ -46,7 +46,7 @@ export default function Privacy() {
             </Article>
             <Article title="What this website collects">
               <p>
-                This website is primarily informational. The contact form and the Careers application email the office, and send a copy back to the person who wrote. An employment application also includes a PDF of the form. The website itself does not store either submission.
+                This website is primarily informational. The contact form and the Careers application email the office, and send a copy back to the person who wrote. An employment application also includes a PDF of the form. Questions typed into Ask the office are sent to Google Gemini so an answer can be drafted from the information published on this site. The website itself does not store the forms or those questions.
               </p>
               <p>
                 Like most websites, hosting and delivery infrastructure may automatically process technical data such as IP address, browser type, and requested pages in server logs. Those logs, if retained by a host, are used for security and operations—not for marketing profiles—and retention depends on the hosting provider’s settings.

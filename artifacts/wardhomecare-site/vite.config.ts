@@ -3,6 +3,7 @@ import path from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
+import { answerOfficeQuestion } from '../../api/office-answer';
 import { deliverOfficeNote } from '../../api/office-note';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
@@ -43,6 +44,36 @@ function readJson(req: IncomingMessage) {
   });
 }
 
+function officeGuideDev(): Plugin {
+  return {
+    name: 'office-guide-dev',
+    configureServer(server) {
+      server.middlewares.use('/api/office-guide', async (req, res, next) => {
+        if (req.method !== 'POST') {
+          next();
+          return;
+        }
+        const response = res as ServerResponse;
+        const env = loadEnv(server.config.mode, server.config.envDir, '');
+        try {
+          const result = await answerOfficeQuestion(await readJson(req), {
+            apiKey: env.GEMINI_API_KEY,
+            model: env.GEMINI_MODEL,
+          });
+          response.statusCode = result.status;
+          response.setHeader('Content-Type', 'application/json');
+          response.end(JSON.stringify(result.body));
+        } catch (error) {
+          console.error(error);
+          response.statusCode = 502;
+          response.setHeader('Content-Type', 'application/json');
+          response.end(JSON.stringify({ error: 'The office guide could not answer just now.' }));
+        }
+      });
+    },
+  };
+}
+
 function officeMailDev(): Plugin {
   return {
     name: 'office-mail-dev',
@@ -80,6 +111,7 @@ export default defineConfig({
     react(),
     tailwindcss(),
     officeMailDev(),
+    officeGuideDev(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== 'production' &&
     process.env.REPL_ID !== undefined

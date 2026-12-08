@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { CAREERS, CONTACT } from '@/lib/brand';
+import { askTheOffice } from '@/lib/officeGuide';
 
 const QUESTIONS = [
   {
@@ -41,6 +42,7 @@ type Beat = {
   lines?: readonly string[];
   choices?: Choice[];
   note?: boolean;
+  ask?: boolean;
 };
 
 const connectHref = (subject: string, message = '') => {
@@ -104,11 +106,23 @@ const BEATS: Record<string, Beat> = {
     office: 'These are the questions the office already answers.',
     choices: [
       ...QUESTIONS.map((item, index) => ({ label: item.question, next: `answer-${index}` })),
-      { label: 'Something else', next: 'note' },
+      { label: 'Ask in your own words', next: 'ask' },
+    ],
+  },
+  ask: {
+    office: 'Ask in your own words. The answer uses the information published on this site.',
+    ask: true,
+  },
+  reply: {
+    office: '',
+    choices: [
+      { label: 'Ask another question', next: 'ask' },
+      { label: 'Write to the office', href: connectHref('A question for the office') },
+      { label: 'Start over', next: 'start' },
     ],
   },
   note: {
-    office: `Write it in a sentence or two. This opens your email to ${CONTACT.email}. Nothing is saved on this website.`,
+    office: 'Write it in a sentence or two. This opens the contact form. Nothing is saved on this website.',
     note: true,
   },
 };
@@ -124,7 +138,7 @@ QUESTIONS.forEach((item, index) => {
   };
 });
 
-type Step = { beat: string; choice?: string };
+type Step = { beat: string; choice?: string; office?: string };
 
 const choiceClass =
   'w-full rounded-full border border-ink/15 bg-transparent px-4 py-3 text-left font-serif text-lg leading-tight tracking-tight text-ink transition-colors hover:border-ink hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2';
@@ -140,6 +154,8 @@ export function OfficeGuide() {
   const [open, setOpen] = useState(false);
   const [steps, setSteps] = useState<Step[]>([{ beat: 'start' }]);
   const [note, setNote] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [askError, setAskError] = useState('');
 
   const current = steps[steps.length - 1];
   const beat = BEATS[current.beat];
@@ -213,6 +229,37 @@ export function OfficeGuide() {
     setOpen(false);
   }
 
+  function priorTurns(currentSteps: Step[]) {
+    const turns: { role: 'user' | 'office'; text: string }[] = [];
+    for (let index = 0; index < currentSteps.length - 1; index += 1) {
+      const step = currentSteps[index];
+      const next = currentSteps[index + 1];
+      if (step.beat === 'ask' && step.choice && next?.beat === 'reply' && next.office) {
+        turns.push({ role: 'user', text: step.choice }, { role: 'office', text: next.office });
+      }
+    }
+    return turns.slice(-6);
+  }
+
+  async function ask(question: string) {
+    setAsking(true);
+    setAskError('');
+    try {
+      const answer = await askTheOffice(question, priorTurns(steps));
+      setSteps((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = { ...next[next.length - 1], choice: question };
+        next.push({ beat: 'reply', office: answer });
+        return next;
+      });
+      setNote('');
+    } catch {
+      setAskError(`The office guide could not answer just now. Call ${CONTACT.phones.cellPrimary}, or write through Contact us.`);
+    } finally {
+      setAsking(false);
+    }
+  }
+
   function back() {
     setSteps((prev) => (prev.length > 1 ? prev.slice(0, -1).map((step, index, all) => (index === all.length - 1 ? { beat: step.beat } : step)) : prev));
   }
@@ -274,7 +321,7 @@ export function OfficeGuide() {
                 const isLast = index === steps.length - 1;
                 return (
                   <div key={`${step.beat}-${index}`} className="space-y-3">
-                    <p className="max-w-[95%] font-serif text-xl leading-snug tracking-tight">{item.office}</p>
+                    <p className="max-w-[95%] font-serif text-xl leading-snug tracking-tight">{step.office || item.office}</p>
                     {isLast && item.lines ? (
                       <ul className="space-y-1 text-sm font-light leading-relaxed text-ink-soft">
                         {item.lines.map((line) => (
@@ -300,7 +347,45 @@ export function OfficeGuide() {
                   Back
                 </button>
               ) : null}
-              {beat.note ? (
+              {beat.ask ? (
+                <form
+                  className="space-y-3"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const question = note.trim();
+                    if (question.length < 2 || asking) return;
+                    void ask(question);
+                  }}
+                >
+                  <label className="block">
+                    <span className="sr-only">Your question</span>
+                    <textarea
+                      value={note}
+                      onChange={(event) => {
+                        setNote(event.target.value.slice(0, 700));
+                        setAskError('');
+                      }}
+                      rows={3}
+                      required
+                      disabled={asking}
+                      placeholder="What would you like to know?"
+                      className="w-full border border-ink/15 bg-transparent px-4 py-3 text-base font-light text-ink outline-none focus:border-ink focus-visible:ring-2 focus-visible:ring-clay disabled:opacity-60"
+                    />
+                  </label>
+                  {askError ? (
+                    <p className="text-sm font-light leading-relaxed text-clay" role="alert">
+                      {askError}
+                    </p>
+                  ) : null}
+                  <button
+                    type="submit"
+                    disabled={asking}
+                    className="inline-flex items-center justify-center rounded-full bg-ink px-6 py-3 font-sans text-[11px] font-medium uppercase tracking-[0.18em] text-paper transition-colors hover:bg-clay focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-2 disabled:opacity-60"
+                  >
+                    {asking ? 'One moment' : 'Ask'}
+                  </button>
+                </form>
+              ) : beat.note ? (
                 <form
                   className="space-y-3"
                   onSubmit={(event) => {
