@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { CONTACT } from '@/lib/brand';
 import { sendOfficeEmail } from '@/lib/officeMail';
+import { phoneProblem } from '@/lib/phone';
 
 const STEPS = ['Personal', 'Employment', 'Education', 'Experience', 'References', 'Certification'] as const;
 
@@ -101,7 +102,8 @@ export function ApplicationForm() {
     if (index === 0) {
       if (!form.lastName.trim() || !form.firstName.trim()) return 'Enter your last name and first name.';
       if (!form.address.trim() || !form.city.trim() || !form.state.trim() || !form.zip.trim()) return 'Enter your full address.';
-      if (!form.phone.trim()) return 'Enter a phone number.';
+      const problem = phoneProblem(form.phone);
+      if (problem) return problem;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) return 'Enter a valid email address.';
     }
     if (index === 1) {
@@ -111,6 +113,14 @@ export function ApplicationForm() {
       if (!form.dismissed || !form.convicted || !form.abuse) return 'Answer questions 3, 4, and 5.';
       if ((form.dismissed === 'yes' || form.convicted === 'yes' || form.abuse === 'yes') && !form.explain.trim()) {
         return 'Please explain your yes answer.';
+      }
+    }
+    if (index === 4) {
+      for (let item = 0; item < form.references.length; item += 1) {
+        const referencePhone = form.references[item]?.phone.trim() ?? '';
+        if (!referencePhone) continue;
+        const problem = phoneProblem(referencePhone);
+        if (problem) return `Reference ${item + 1}: ${problem}`;
       }
     }
     if (index === 5) {
@@ -138,10 +148,13 @@ export function ApplicationForm() {
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
-    const problem = validate(5);
-    if (problem) {
-      setError(problem);
-      return;
+    for (const index of [0, 4, 5]) {
+      const problem = validate(index);
+      if (problem) {
+        setError(problem);
+        setStep(index);
+        return;
+      }
     }
     setStatus('sending');
     setError('');
@@ -157,9 +170,11 @@ export function ApplicationForm() {
       });
       setCopySent(result.copySent);
       setStatus('sent');
-    } catch {
+    } catch (caught) {
       setStatus('failed');
-      setError(`The application could not be sent. Email it to ${CONTACT.email} or call ${CONTACT.phones.cellPrimary}.`);
+      const message = caught instanceof Error ? caught.message : '';
+      const phoneMessage = message.startsWith('Enter a phone') || message.startsWith('Reference ');
+      setError(phoneMessage ? message : `The application could not be sent. Email it to ${CONTACT.email} or call ${CONTACT.phones.cellPrimary}.`);
     }
   }
 

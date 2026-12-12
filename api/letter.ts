@@ -123,7 +123,7 @@ function textBlock(lines: string[]) {
   return lines.filter((line) => line !== '').join('\n');
 }
 
-export type NoteLetter = { subject: string; name: string; email: string; message: string };
+export type NoteLetter = { subject: string; name: string; email: string; phone: string; message: string };
 
 export function officeNoteLetter(note: NoteLetter) {
   const html = shell({
@@ -133,7 +133,8 @@ export function officeNoteLetter(note: NoteLetter) {
     dek: note.subject,
     intro: 'Someone wrote through the website. Reply to this message to answer them directly.',
     rows: [
-      pair(['From', note.name], ['Email', note.email]),
+      pair(['From', note.name], ['Phone', note.phone]),
+      field('Email', note.email),
       field('Message', note.message),
     ].join(''),
   });
@@ -142,6 +143,7 @@ export function officeNoteLetter(note: NoteLetter) {
     note.subject,
     '',
     `From: ${note.name}`,
+    `Phone: ${note.phone}`,
     `Email: ${note.email}`,
     '',
     note.message,
@@ -161,13 +163,14 @@ export function visitorNoteLetter(note: NoteLetter) {
     title: `Thank you, ${first}.`,
     dek: 'The office has your note.',
     intro: 'This is a copy of what you sent. Nothing from this form is stored on the website.',
-    rows: [field('Subject', note.subject), field('Your message', note.message)].join(''),
+    rows: [field('Subject', note.subject), field('Phone', note.phone), field('Your message', note.message)].join(''),
   });
   const text = textBlock([
     `Thank you, ${first}.`,
     'The office has your note.',
     '',
     `Subject: ${note.subject}`,
+    `Phone: ${note.phone}`,
     '',
     note.message,
     '',

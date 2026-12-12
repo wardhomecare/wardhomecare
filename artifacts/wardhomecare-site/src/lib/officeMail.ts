@@ -3,7 +3,10 @@ type OfficeMail = {
   subject: string;
   name: string;
   email: string;
+  phone?: string;
   message: string;
+  company?: string;
+  openedAt?: number;
   application?: unknown;
 };
 
@@ -20,7 +23,7 @@ export async function sendOfficeEmail(note: OfficeMail) {
     throw new Error('The message could not be sent.');
   }
 
-  if (!response.ok) throw new Error('The message could not be sent.');
-  const body = (await response.json().catch(() => ({}))) as { copySent?: boolean };
+  const body = (await response.json().catch(() => ({}))) as { copySent?: boolean; error?: string };
+  if (!response.ok) throw new Error(body.error || 'The message could not be sent.');
   return { copySent: body.copySent === true };
 }

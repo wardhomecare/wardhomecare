@@ -1,3 +1,5 @@
+import { phoneProblem } from './phone';
+import { guardWebsiteNote } from './note-guard';
 import { buildApplicationPdf, type ApplicationRecord } from './application-pdf';
 import {
   officeApplicationLetter,
@@ -10,7 +12,7 @@ import {
 const OFFICE_EMAIL = 'whcwebsite2027@gmail.com';
 const DEFAULT_FROM = 'Ward Home Care <notes@wardhomecare.org>';
 
-type Note = { subject: string; name: string; email: string; message: string };
+type Note = { subject: string; name: string; email: string; phone: string; message: string };
 
 type MailEnv = { apiKey?: string; from?: string; to?: string };
 
@@ -32,13 +34,18 @@ function emailOk(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
-function parseNote(input: Record<string, unknown>): Note | null {
+function parseNote(input: Record<string, unknown>): { note: Note } | { error: string } {
   const subject = cleanLine(input.subject, 180);
   const name = cleanLine(input.name, 160);
   const email = cleanLine(input.email, 180);
+  const phone = cleanLine(input.phone, 40);
   const message = cleanText(input.message, 8000);
-  if (!subject || !name || !message || !emailOk(email)) return null;
-  return { subject, name, email, message };
+  if (!subject || !name || !message || !emailOk(email)) {
+    return { error: 'Enter a name, email, phone, subject, and message.' };
+  }
+  const problem = phoneProblem(phone);
+  if (problem) return { error: problem };
+  return { note: { subject, name, email, phone, message } };
 }
 
 function lines<T>(value: unknown, count: number, map: (item: Record<string, unknown>) => T): T[] {
@@ -49,9 +56,9 @@ function lines<T>(value: unknown, count: number, map: (item: Record<string, unkn
   });
 }
 
-function parseApplication(input: Record<string, unknown>): ApplicationRecord | null {
+function parseApplication(input: Record<string, unknown>): { application: ApplicationRecord } | { error: string } {
   const raw = input.application;
-  if (!raw || typeof raw !== 'object') return null;
+  if (!raw || typeof raw !== 'object') return { error: 'Enter a name, email, subject, and message.' };
   const body = raw as Record<string, unknown>;
   const application: ApplicationRecord = {
     date: cleanLine(body.date, 40),
@@ -94,9 +101,18 @@ function parseApplication(input: Record<string, unknown>): ApplicationRecord | n
     signature: cleanLine(body.signature, 160),
     signatureDate: cleanLine(body.signatureDate, 40),
   };
-  if (!application.firstName || !application.lastName || !application.position) return null;
-  if (!emailOk(application.email)) return null;
-  return application;
+  if (!application.firstName || !application.lastName || !application.position || !emailOk(application.email)) {
+    return { error: 'Enter a name, email, subject, and message.' };
+  }
+  const problem = phoneProblem(application.phone);
+  if (problem) return { error: problem };
+  for (let index = 0; index < application.references.length; index += 1) {
+    const referencePhone = application.references[index]?.phone.trim() ?? '';
+    if (!referencePhone) continue;
+    const referenceProblem = phoneProblem(referencePhone);
+    if (referenceProblem) return { error: `Reference ${index + 1}: ${referenceProblem}` };
+  }
+  return { application };
 }
 
 type MailFetch = {
@@ -155,8 +171,9 @@ export async function deliverOfficeNote(
 
   try {
     if (kind === 'application') {
-      const application = parseApplication(body);
-      if (!application) return { status: 400, body: { error: 'Enter a name, email, subject, and message.' } };
+      const parsedApplication = parseApplication(body);
+      if ('error' in parsedApplication) return { status: 400, body: { error: parsedApplication.error } };
+      const application = parsedApplication.application;
       const pdf = await buildApplicationPdf(application);
       const attachment = { filename: fileName(application), content: Buffer.from(pdf).toString('base64') };
       const officeLetter = officeApplicationLetter(application);
@@ -184,8 +201,19 @@ export async function deliverOfficeNote(
       return { status: 200, body: { ok: true, copySent } };
     }
 
-    const note = parseNote(body);
-    if (!note) return { status: 400, body: { error: 'Enter a name, email, subject, and message.' } };
+    const parsed = parseNote(body);
+    if ('error' in parsed) return { status: 400, body: { error: parsed.error } };
+    const note = parsed.note;
+    const openedAt = typeof body.openedAt === 'number' ? body.openedAt : Number(body.openedAt);
+    const guard = guardWebsiteNote({
+      ...note,
+      company: typeof body.company === 'string' ? body.company : '',
+      openedAt: Number.isFinite(openedAt) ? openedAt : undefined,
+    });
+    if (guard === 'drop') return { status: 200, body: { ok: true, copySent: false } };
+    if (guard === 'rewrite') {
+      return { status: 400, body: { error: 'Please write the subject and message in a few ordinary words.' } };
+    }
     const officeLetter = officeNoteLetter(note);
     const visitorLetter = visitorNoteLetter(note);
     const delivered = await postMail(apiKey, {

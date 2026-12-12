@@ -7,6 +7,7 @@ import { PosterHero } from '@/components/home/PosterHero';
 import { RevealText } from '@/components/home/motion';
 import { CONTACT } from '@/lib/brand';
 import { sendOfficeEmail } from '@/lib/officeMail';
+import { phoneProblem } from '@/lib/phone';
 
 const OFFICE_ADDRESS = `${CONTACT.addressLines[0]}, ${CONTACT.addressLines[1]}`;
 const OFFICE_MAP_QUERY = encodeURIComponent(OFFICE_ADDRESS);
@@ -111,6 +112,8 @@ function ConnectForm() {
   const [status, setStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const [sentName, setSentName] = useState('');
   const [copySent, setCopySent] = useState(false);
+  const [error, setError] = useState('');
+  const [openedAt] = useState(() => Date.now());
 
   useEffect(() => {
     if (!presetSubject && !presetMessage) return;
@@ -127,24 +130,40 @@ function ConnectForm() {
     const firstName = String(data.get('firstName') || '').trim();
     const lastName = String(data.get('lastName') || '').trim();
     const email = String(data.get('email') || '').trim();
+    const phone = String(data.get('phone') || '').trim();
     const subject = String(data.get('subject') || '').trim();
     const message = String(data.get('message') || '').trim();
     if (!firstName || !lastName || !email || !subject || !message) return;
 
+    const phoneField = event.currentTarget.elements.namedItem('phone');
+    const problem = phoneProblem(phone);
+    if (phoneField instanceof HTMLInputElement) phoneField.setCustomValidity(problem);
+    if (problem) {
+      if (phoneField instanceof HTMLInputElement) phoneField.reportValidity();
+      setError(problem);
+      setStatus('failed');
+      return;
+    }
+
     const name = `${firstName} ${lastName}`;
     setStatus('sending');
+    setError('');
     try {
       const result = await sendOfficeEmail({
         kind: 'note',
         subject,
         name,
         email,
+        phone,
         message,
+        company: String(data.get('company') || ''),
+        openedAt,
       });
       setCopySent(result.copySent);
       setSentName(firstName);
       setStatus('sent');
-    } catch {
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'The note could not be sent.');
       setStatus('failed');
     }
   }
@@ -219,14 +238,33 @@ function ConnectForm() {
         <form
           key={`${presetSubject}|${presetMessage}`}
           onSubmit={onSubmit}
-          className="space-y-6 lg:col-span-6 lg:col-start-7"
+          className="relative space-y-6 lg:col-span-6 lg:col-start-7"
         >
           <div className="grid gap-6 sm:grid-cols-2">
             <Field label="First Name" name="firstName" required autoComplete="given-name" />
             <Field label="Last Name" name="lastName" required autoComplete="family-name" />
           </div>
-          <Field label="Email" name="email" type="email" required autoComplete="email" />
+          <div className="grid gap-6 sm:grid-cols-2">
+            <Field label="Email" name="email" type="email" required autoComplete="email" />
+            <Field
+              label="Phone"
+              name="phone"
+              type="tel"
+              required
+              autoComplete="tel"
+              inputMode="tel"
+              onInput={(event) => event.currentTarget.setCustomValidity(phoneProblem(event.currentTarget.value))}
+              onInvalid={(event) => {
+                setError(event.currentTarget.validationMessage || phoneProblem(event.currentTarget.value));
+                setStatus('failed');
+              }}
+            />
+          </div>
           <Field label="Subject" name="subject" required defaultValue={presetSubject} />
+          <div hidden aria-hidden="true">
+            <input name="company" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+          </div>
+          <input type="hidden" name="openedAt" value={openedAt} />
           <label className="block">
             <span className="font-sans text-[11px] font-medium uppercase tracking-[0.2em] text-moss">
               Message <span className="text-clay">*</span>
@@ -248,7 +286,7 @@ function ConnectForm() {
           </button>
           {status === 'failed' ? (
             <p className="text-sm font-light leading-relaxed text-clay" role="alert">
-              The note could not be sent. Email {CONTACT.email} or call {CONTACT.phones.cellPrimary}.
+              {error || `The note could not be sent. Email ${CONTACT.email} or call ${CONTACT.phones.cellPrimary}.`}
             </p>
           ) : null}
           <p className="text-sm font-light leading-relaxed text-ink-soft">
@@ -269,6 +307,9 @@ function Field({
   required,
   autoComplete,
   defaultValue,
+  inputMode,
+  onInput,
+  onInvalid,
 }: {
   label: string;
   name: string;
@@ -276,6 +317,9 @@ function Field({
   required?: boolean;
   autoComplete?: string;
   defaultValue?: string;
+  inputMode?: 'tel' | 'email' | 'text';
+  onInput?: (event: FormEvent<HTMLInputElement>) => void;
+  onInvalid?: (event: FormEvent<HTMLInputElement>) => void;
 }) {
   return (
     <label className="block">
@@ -288,6 +332,9 @@ function Field({
         required={required}
         autoComplete={autoComplete}
         defaultValue={defaultValue}
+        inputMode={inputMode}
+        onInput={onInput}
+        onInvalid={onInvalid}
         className="mt-3 w-full border border-ink/15 bg-transparent px-4 py-3 text-base font-light text-ink outline-none transition-colors focus:border-ink focus-visible:ring-2 focus-visible:ring-clay focus-visible:ring-offset-4"
       />
     </label>
