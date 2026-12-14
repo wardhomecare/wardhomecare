@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { Award, HandHeart, Heart, UserRound, type LucideIcon } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'framer-motion';
@@ -46,7 +46,7 @@ export default function About() {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'image';
-    link.href = '/images/services/court.webp';
+    link.href = '/images/about/walk.webp';
     link.type = 'image/webp';
     document.head.appendChild(link);
     return () => link.remove();
@@ -71,29 +71,45 @@ export default function About() {
   );
 }
 
+function useWideScreen() {
+  const query = '(min-width: 768px)';
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
+
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = () => setWide(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  return wide;
+}
+
 function AboutHero() {
   const ref = useRef<HTMLElement>(null);
   const reduce = useReducedMotion() === true;
+  const wide = useWideScreen();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  const imageY = useTransform(scrollYProgress, [0, 1], reduce ? ['0%', '0%'] : ['0%', '8%']);
-  const waveY = useTransform(scrollYProgress, [0, 1], reduce ? ['0%', '0%'] : ['18%', '-28%']);
+  const drift = reduce || !wide;
+  const imageY = useTransform(scrollYProgress, [0, 1], drift ? ['0%', '0%'] : ['0%', '8%']);
+  const waveY = useTransform(scrollYProgress, [0, 1], drift ? ['0%', '0%'] : ['18%', '-28%']);
 
   return (
-    <section ref={ref} className="relative min-h-[100svh] overflow-hidden bg-night text-paper">
-      <motion.div className="absolute inset-[-6%]" style={{ y: imageY }}>
+    <section ref={ref} className="relative overflow-hidden bg-night text-paper md:min-h-[100svh]">
+      <motion.div className="relative aspect-[1024/742] md:absolute md:inset-[-6%] md:aspect-auto" style={{ y: imageY }}>
         <CampaignImage
-          folder="services"
-          name="court"
+          folder="about"
+          name="walk"
           priority
-          alt="A caregiver walking beside a young man carrying a basketball toward an outdoor hoop at sunset"
+          alt="A staff member in a Ward Home Care shirt walking with a young man toward a brown ranch house at dusk"
           className="object-center"
         />
       </motion.div>
-      <div className="absolute inset-0 bg-gradient-to-t from-night/80 via-night/10 to-night/25" />
-      <div className="relative z-10 flex min-h-[100svh] items-end">
-        <div className="container-wide w-full pb-28 pt-32">
+      <div className="pointer-events-none absolute inset-0 hidden bg-gradient-to-t from-night/80 via-night/10 to-night/25 md:block" />
+      <div className="relative z-10 md:flex md:min-h-[100svh] md:items-end md:pb-28 md:pt-32">
+        <div className="container-wide w-full py-8 md:py-0">
           <p className="hero-eyebrow font-sans">About</p>
-          <h1 className="mt-5 whitespace-nowrap font-serif text-[clamp(42px,8.5vw,112px)] leading-none tracking-tight">
+          <h1 className="mt-3 font-serif text-[clamp(42px,8.5vw,112px)] leading-none tracking-tight md:mt-5 md:whitespace-nowrap">
             <RevealText immediate className="inline">
               Who we{' '}
             </RevealText>
@@ -103,8 +119,8 @@ function AboutHero() {
           </h1>
         </div>
       </div>
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20">
-        <div className="absolute inset-x-0 bottom-0 h-20 bg-ivory" />
+      <div className="pointer-events-none relative z-20 md:absolute md:inset-x-0 md:bottom-0">
+        <div className="absolute inset-x-0 bottom-0 hidden h-20 bg-ivory md:block" />
         <motion.div style={{ y: waveY }} className="relative">
           <OrganicSectionBottom fill={IVORY} variant="wave" />
         </motion.div>
@@ -276,7 +292,8 @@ function Values() {
 function WhoWeServe() {
   return (
     <section className="relative overflow-hidden bg-forest px-6 py-28 text-ivory lg:py-40">
-      <div className="container-wide">
+      <div className="container-wide grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+        <div className="lg:col-span-7">
         <p className="font-sans text-[11px] font-medium uppercase tracking-[0.28em] text-sand">Who we serve</p>
         <h2 className="mt-5 max-w-4xl font-serif text-[clamp(40px,5.4vw,80px)] leading-[0.95] tracking-tight">
           <RevealText>24-hour support for adults with</RevealText>
@@ -298,6 +315,17 @@ function WhoWeServe() {
             </span>
           </Link>
         </Magnetic>
+        </div>
+        <div className="overflow-hidden rounded-[1.75rem] lg:col-span-5">
+          <div className="aspect-video">
+            <CampaignImage
+              folder="services"
+              name="court"
+              alt="A caregiver walking beside a young man carrying a basketball toward an outdoor hoop at sunset"
+              className="object-center"
+            />
+          </div>
+        </div>
       </div>
     </section>
   );
