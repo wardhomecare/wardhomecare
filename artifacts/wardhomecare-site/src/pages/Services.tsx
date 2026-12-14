@@ -173,6 +173,28 @@ function TheRecord() {
             <p className="text-ink">Specific addresses are shared during the referral process for appropriate placement and admission discussions.</p>
           </div>
         </div>
+        <div className="mt-16 grid gap-4 md:grid-cols-12">
+          <div className="overflow-hidden rounded-[1.75rem] md:col-span-7">
+            <div className="aspect-[3/2]">
+              <CampaignImage
+                folder="services"
+                name="game"
+                alt="A caregiver and a young man playing a board game together at a table"
+                className="object-center"
+              />
+            </div>
+          </div>
+          <div className="overflow-hidden rounded-[1.75rem] md:col-span-5">
+            <div className="aspect-[3/2] md:aspect-auto md:h-full">
+              <CampaignImage
+                folder="services"
+                name="park"
+                alt="A caregiver and a young man playing soccer together on a park lawn"
+                className="object-[center_62%]"
+              />
+            </div>
+          </div>
+        </div>
       </div>
     </section>
   );

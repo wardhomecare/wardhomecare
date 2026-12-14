@@ -46,7 +46,7 @@ export default function About() {
     const link = document.createElement('link');
     link.rel = 'preload';
     link.as = 'image';
-    link.href = '/images/homes/autumn.webp';
+    link.href = '/images/services/court.webp';
     link.type = 'image/webp';
     document.head.appendChild(link);
     return () => link.remove();
@@ -82,11 +82,11 @@ function AboutHero() {
     <section ref={ref} className="relative min-h-[100svh] overflow-hidden bg-night text-paper">
       <motion.div className="absolute inset-[-6%]" style={{ y: imageY }}>
         <CampaignImage
-          folder="homes"
-          name="autumn"
+          folder="services"
+          name="court"
           priority
-          alt="A caregiver walking beside an older man with a cane toward a house on an autumn day"
-          className="object-[42%_58%]"
+          alt="A caregiver walking beside a young man carrying a basketball toward an outdoor hoop at sunset"
+          className="object-center"
         />
       </motion.div>
       <div className="absolute inset-0 bg-gradient-to-t from-night/80 via-night/10 to-night/25" />
@@ -194,6 +194,17 @@ function Leadership() {
           </p>
           <p>
             His vision is to expand WHC while continuing to provide exceptional supports to everyone who lives in WHC, while also fostering a positive and rewarding workplace for employees. Abraham envisions WHC standing above the rest through education, training, kindness, high-quality supports, and thoughtful expansion.
+          </p>
+        </div>
+        <div className="mt-20 border-t border-ivory/15 pt-12">
+          <h3 className="max-w-4xl font-serif text-[clamp(36px,4.2vw,64px)] leading-[0.95] tracking-tight">
+            <RevealText>Tighist Tegegn</RevealText>
+            <RevealText delay={0.1} className="mt-3 block italic text-[0.42em] text-ivory/80">
+              Co-founder and Assistant Executive Director
+            </RevealText>
+          </h3>
+          <p className="mt-8 max-w-3xl text-base font-light leading-relaxed text-ivory/80">
+            Tighist has more than 20 years of experience in the field. What Tighist loves most about her role is the opportunity for growth and the meaningful bonds built with the individuals we support and her team. As an agency executive team member, Tighist plays a major role in the agency’s sustainable growth and in turning the WHC mission into reality by ensuring daily quality resident care.
           </p>
         </div>
       </div>
