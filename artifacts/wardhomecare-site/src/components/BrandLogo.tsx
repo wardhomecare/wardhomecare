@@ -24,12 +24,12 @@ export function BrandLogo({
       )}
     >
       <picture>
-        <source srcSet="/images/brand/logo.webp?v=2" type="image/webp" />
+        <source srcSet="/images/brand/logo.webp?v=3" type="image/webp" />
         <img
-          src="/images/brand/logo.png?v=2"
+          src="/images/brand/logo.png?v=3"
           alt=""
-          width={998}
-          height={541}
+          width={791}
+          height={437}
           className={cn(
             'h-11 w-auto object-contain sm:h-12',
             !plate && '[filter:drop-shadow(0_8px_16px_rgba(18,17,15,0.16))]',

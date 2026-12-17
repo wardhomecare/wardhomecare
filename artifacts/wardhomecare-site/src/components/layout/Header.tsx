@@ -116,7 +116,7 @@ export function Header() {
             >
               <BrandLogo
                 priority
-                markClassName={isScrolled ? 'h-9 sm:h-10' : 'h-11 sm:h-12'}
+                markClassName={isScrolled ? 'h-12 sm:h-14' : 'h-16 sm:h-[4.75rem]'}
               />
             </motion.span>
           </Link>
